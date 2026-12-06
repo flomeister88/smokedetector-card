@@ -16,9 +16,9 @@ const LABELS: Record<"de" | "en", Record<string, string>> = {
     show_led: "LED-Schalter",
     show_state_icon: "Zustands-Icon",
     show_mute: "Stummschalt-Taste pro Melder",
-    local_first: "Lokal zuerst: Cloud- und MQTT-Gerät eines Melders zusammenführen",
+    local_first: "Experimentell – Lokal zuerst: Cloud- und MQTT-Gerät eines Melders zusammenführen",
     local_first_helper:
-      "Gibt es einen X-Sense-Melder über Cloud und MQTT, zeigt die Karte eine Zeile mit den MQTT-Entitäten und ergänzt nur Fehlendes (z. B. Signal, LED) aus der Cloud. Zugeordnet wird automatisch über gleichen Bereich und gleiches Modell, wenn das eindeutig ist; sonst per cloud_device_id im YAML.",
+      "Experimentell, noch nicht mit echten Geräten getestet. Gibt es einen X-Sense-Melder über Cloud und MQTT, zeigt die Karte eine Zeile mit den MQTT-Entitäten und ergänzt nur Fehlendes (z. B. Signal, LED) aus der Cloud. Zugeordnet wird automatisch über gleichen Bereich und gleiches Modell, wenn das eindeutig ist; sonst per cloud_device_id im YAML.",
     mute_only_when_alarming: "Stummschalten nur während eines Alarms",
     mute_only_helper: "Nicht gesetzt: gilt nur für X-Sense-Melder über MQTT, Cloud-Melder verhalten sich wie bisher.",
     show_self_test: "Selbsttest-Taste pro Melder",
@@ -85,9 +85,9 @@ const LABELS: Record<"de" | "en", Record<string, string>> = {
     show_led: "LED switch",
     show_state_icon: "State icon",
     show_mute: "Mute button per detector",
-    local_first: "Local first: merge the cloud and MQTT device of a detector",
+    local_first: "Experimental – local first: merge the cloud and MQTT device of a detector",
     local_first_helper:
-      "If an X-Sense detector exists via cloud and MQTT, the card shows one row with the MQTT entities and only adds what is missing (e.g. signal, LED) from the cloud. Devices are matched automatically by same area and model when that is unique; otherwise set cloud_device_id in YAML.",
+      "Experimental, not tested with real devices yet. If an X-Sense detector exists via cloud and MQTT, the card shows one row with the MQTT entities and only adds what is missing (e.g. signal, LED) from the cloud. Devices are matched automatically by same area and model when that is unique; otherwise set cloud_device_id in YAML.",
     mute_only_when_alarming: "Only allow muting during an alarm",
     mute_only_helper: "Not set: only applies to X-Sense detectors via MQTT; cloud detectors keep the original behavior.",
     show_self_test: "Self-test button per detector",
@@ -208,7 +208,7 @@ export function configForm(hass?: HomeAssistant) {
           ],
         },
         { name: "mute_only_when_alarming", selector: { boolean: {} } },
-        { name: "local_first", selector: { boolean: {} }, default: true },
+        { name: "local_first", selector: { boolean: {} } },
         { name: "shorten_names", selector: { boolean: {} }, default: true },
         { name: "name_strip_words", selector: { text: { multiple: true } } },
         {

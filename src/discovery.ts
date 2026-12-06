@@ -1,3 +1,4 @@
+import { mergeLocalFirst, pairLocalCloud } from "./local-first";
 import { shortenName } from "./names";
 import type {
   CardConfig,
@@ -15,10 +16,10 @@ const MQTT_PLATFORM = "mqtt";
  * `binary_sensor.smoke_alarm_sbs50…_00000001_smoke_status`. The object ids of the discovery topics
  * (`…_smokealarm`, `…_smokefault`, `…_lifeend`) are matched as well, in case HA uses those.
  */
-const MQTT_ALARM_ID = /_(smoke|co|heat)_?(alarm|status)$/;
+export const MQTT_ALARM_ID = /_(smoke|co|heat)_?(alarm|status)$/;
 const MQTT_CO_ALARM_ID = /_co_?(alarm|status)$/;
 const MQTT_FAULT_ID = /_(smoke|co|heat)_?fault(_status)?$/;
-const ALARM_DEVICE_CLASSES = ["smoke", "carbon_monoxide", "heat", "gas"];
+export const ALARM_DEVICE_CLASSES = ["smoke", "carbon_monoxide", "heat", "gas"];
 
 const domainOf = (entityId: string): string => entityId.split(".", 1)[0];
 
@@ -33,7 +34,7 @@ export function isXsenseMqttEntity(hass: HomeAssistant, entityId?: string): bool
   return /x-?sense/i.test(device?.manufacturer ?? "") || /^SBS/i.test(device?.model ?? "");
 }
 
-function deviceClass(hass: HomeAssistant, entityId: string): string | undefined {
+export function deviceClass(hass: HomeAssistant, entityId: string): string | undefined {
   return hass.states[entityId]?.attributes.device_class;
 }
 
@@ -126,7 +127,7 @@ function areaName(hass: HomeAssistant, entityId?: string, deviceId?: string | nu
 }
 
 /** Devices of the X-Sense cloud integration that are detectors (base stations skipped). */
-function cloudDetectorDevices(hass: HomeAssistant): Set<string> {
+export function cloudDetectorDevices(hass: HomeAssistant): Set<string> {
   const entries = Object.values(hass.entities ?? {});
   const xsenseDevices = new Set<string>();
   for (const e of entries) {
@@ -145,57 +146,6 @@ function cloudDetectorDevices(hass: HomeAssistant): Set<string> {
     if (isDetector) xsenseDevices.add(e.device_id);
   }
   return xsenseDevices;
-}
-
-/** Detectors the X-Sense base station publishes through MQTT (an alarm `binary_sensor` on an X-Sense MQTT device). */
-function mqttDetectorDevices(hass: HomeAssistant): Set<string> {
-  const devices = new Set<string>();
-  for (const e of Object.values(hass.entities ?? {})) {
-    if (!e.device_id || domainOf(e.entity_id) !== "binary_sensor" || !isXsenseMqttEntity(hass, e.entity_id)) continue;
-    if (ALARM_DEVICE_CLASSES.includes(deviceClass(hass, e.entity_id) ?? "") || MQTT_ALARM_ID.test(e.entity_id)) {
-      devices.add(e.device_id);
-    }
-  }
-  return devices;
-}
-
-/**
- * "Local first": pairs of MQTT device → cloud device that are the same physical detector. The cloud integration
- * exposes no serial number, so pairs come from `cloud_device_id` in the YAML or, automatically, from the only
- * MQTT and the only cloud detector of the same model in the same area.
- */
-export function pairLocalCloud(hass: HomeAssistant, config: CardConfig): Map<string, string> {
-  const pairs = new Map<string, string>();
-  if (config.local_first === false) return pairs;
-  const cloud = cloudDetectorDevices(hass);
-  const mqtt = mqttDetectorDevices(hass);
-  if (!cloud.size || !mqtt.size) return pairs;
-
-  const manual = (config.detectors ?? []).filter(
-    (d): d is DetectorConfig & { device_id: string; cloud_device_id: string } =>
-      typeof d !== "string" && !!d.device_id && !!d.cloud_device_id,
-  );
-  for (const d of manual) pairs.set(d.device_id, d.cloud_device_id);
-  const taken = new Set(pairs.values());
-
-  const groupKey = (deviceId: string): string | undefined => {
-    const device = hass.devices?.[deviceId];
-    return device?.area_id && device.model ? `${device.area_id}|${device.model.toLowerCase()}` : undefined;
-  };
-  const groups = new Map<string, { mqtt: string[]; cloud: string[] }>();
-  const add = (deviceId: string, side: "mqtt" | "cloud") => {
-    const key = groupKey(deviceId);
-    if (!key) return;
-    const group = groups.get(key) ?? { mqtt: [], cloud: [] };
-    group[side].push(deviceId);
-    groups.set(key, group);
-  };
-  for (const id of mqtt) if (!pairs.has(id)) add(id, "mqtt");
-  for (const id of cloud) if (!taken.has(id)) add(id, "cloud");
-  for (const group of groups.values()) {
-    if (group.mqtt.length === 1 && group.cloud.length === 1) pairs.set(group.mqtt[0], group.cloud[0]);
-  }
-  return pairs;
 }
 
 /** Auto-discovery: every X-Sense smoke / CO / heat alarm, or – without X-Sense – every smoke / CO binary sensor. */
@@ -218,16 +168,6 @@ export function autoDiscover(hass: HomeAssistant): DetectorConfig[] {
     }
   }
   return result;
-}
-
-/** Entities of the MQTT device win; the paired cloud device only fills what MQTT does not expose. */
-function mergeLocalFirst(local: Partial<ResolvedDetector>, cloud?: Partial<ResolvedDetector> | ""): Partial<ResolvedDetector> {
-  if (!cloud) return local;
-  const merged: Partial<ResolvedDetector> = { ...cloud };
-  for (const [key, value] of Object.entries(local) as [keyof ResolvedDetector, unknown][]) {
-    if (value !== undefined && !(Array.isArray(value) && value.length === 0)) Object.assign(merged, { [key]: value });
-  }
-  return merged;
 }
 
 function normalize(entry: DetectorConfig | string, hass: HomeAssistant): DetectorConfig {

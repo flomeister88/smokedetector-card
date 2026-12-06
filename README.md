@@ -92,7 +92,7 @@ notifications:
 | `show_mute`          | `true`         | Show the mute button in each row.                                                   |
 | `mute_only_when_alarming` | –         | `true`: enable the mute buttons (per row and "Mute all") only while an alarm is active. `false`: always enabled. Not set: only X-Sense MQTT mute buttons are limited to alarms, everything else behaves as before. |
 | `show_self_test`     | `false`        | Show a self-test button in each row (tap twice to start). Disabled during an alarm. |
-| `local_first`        | `true`         | Merge the X-Sense cloud and MQTT device of the same detector into one row: MQTT entities win, the cloud fills the gaps. See "Local first" below. |
+| `local_first`        | `false`        | **Experimental.** Merge the X-Sense cloud and MQTT device of the same detector into one row: MQTT entities win, the cloud fills the gaps. See "Local first" below. |
 | `show_self_test_all` | `false`        | Show a "Test all detectors" button in the header that starts the self-test of every detector that has one (tap twice). Disabled during an alarm. |
 | `show_fire_drill`    | `false`        | Show a fire drill button in the header (tap twice to start). Disabled during an alarm. |
 | `fire_drill_entities`| discovered     | Fire drill entities (`button`, `siren` or `script`). Default: the MQTT siren `siren.*_fire_drill` of an X-Sense base station (device manufacturer X-Sense or model `SBS*`), otherwise the X-Sense cloud `button.*_fire_drill`. Sirens of other devices are only used when listed here. |
@@ -132,7 +132,7 @@ Colors accept Home Assistant theme color names (`red`, `deep-orange`, `amber`, `
 | `led_entity`          | `switch` (or `light` / `input_boolean`) that turns the detector LED on / off.                   |
 | `co_alarm_entity`     | Separate CO alarm `binary_sensor` of combo detectors (X-Sense MQTT: `*_coalarm`).               |
 | `fault_entity`        | `binary_sensor` (or list) that is `on` on a fault (X-Sense MQTT: `*_smokefault`, `*_cofault`).  |
-| `cloud_device_id`     | Cloud device of the same detector, for `local_first` when automatic matching is not possible.    |
+| `cloud_device_id`     | **Experimental.** Cloud device of the same detector, for `local_first` when automatic matching is not possible. |
 | `test_entity`         | Button that starts the self-test (X-Sense: `button.*_device_test`, MQTT: `button.*_self_test`). |
 
 Every entity you leave out is discovered from `device_id` (or from the device of `alarm_entity`).
@@ -220,7 +220,9 @@ The MQTT mute button is available all the time, so the card itself decides when 
 `fire_drill_duration: "60 sec"`. The CO entities of combo detectors are not verified on real hardware yet;
 if your entity ids differ, set the entities per detector in YAML.
 
-### Local first (cloud + MQTT)
+### Local first (cloud + MQTT) – experimental
+
+> **Experimental:** off by default (`local_first: true` turns it on) and not tested with real devices yet.
 
 If a detector is set up through the X-Sense cloud integration **and** through MQTT, the card shows it once:
 every entity that MQTT provides is used (alarm, mute, battery low, fault, online, self-test), and only what MQTT
@@ -235,8 +237,6 @@ detectors:
   - device_id: <MQTT device id>
     cloud_device_id: <cloud device id>
 ```
-
-`local_first: false` turns merging off.
 
 ## Development
 
